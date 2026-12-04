@@ -1,4 +1,4 @@
-name: Build Gesture Test V3
+name: Build Gesture Test V4
 
 on:
   push:
@@ -20,9 +20,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Find Gradle Project
+        shell: bash
+        run: |
+          ls -la
+          PROJECT=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "::error::Gradle project not found. Upload all source files."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PROJECT")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project found: $PROJECT_DIR"
+
       - name: Check Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           if [ ! -d "$ANDROID_HOME/platforms/android-35" ] || [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
@@ -32,7 +44,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle -p "$PROJECT_DIR" assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
